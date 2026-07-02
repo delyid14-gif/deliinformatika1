@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full select-none">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Maya: Topologi Jaringan Komputer</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cyber: {
+                            bg: '#0b0f19',
+                            panel: '#131c31',
+                            accent: '#10b981',
+                            accentLight: '#34d399',
+                            blue: '#3b82f6',
+                            purple: '#8b5cf6',
+                            darkBorder: '#1e293b'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Sembunyikan scrollbar global untuk menjaga aspek rasio 16:9 bebas scroll */
+        body {
+            overflow: hidden;
+            background-color: #0b0f19;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+        /* Grid background effect */
+        .bg-grid {
+            background-size: 30px 30px;
+            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+        }
+        /* Pulse animations for active connection packets */
+        @keyframes ping-packet {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            50% { transform: scale(1.5); opacity: 1; }
+            100% { transform: scale(0.8); opacity: 0.5; }
+        }
+        .animate-packet-glow {
+            animation: ping-packet 1.5s infinite;
+        }
+    </style>
+</head>
+<body class="h-full w-full flex items-center justify-center p-2 sm:p-4 bg-cyber-bg text-slate-100 bg-grid">
+
+    <!-- Kontainer Utama: Memaksa Rasio 16:9 Layar Penuh Tanpa Scroll -->
+    <div id="app-container" class="relative w-full max-w-[1280px] aspect-video bg-cyber-panel/80 backdrop-blur-md rounded-2xl border border-slate-800 shadow-2xl shadow-emerald-950/20 flex flex-col justify-between overflow-hidden">
+        
+        <!-- SPLASH SCREEN OVERLAY -->
+        <div id="splash-screen" class="absolute inset-0 z-50 bg-cyber-bg/95 flex flex-col items-center justify-center p-6 transition-all duration-700 ease-in-out">
+            <div class="absolute inset-0 bg-grid opacity-20 pointer-events-none"></div>
+            
+            <div class="relative w-full max-w-2xl flex flex-col items-center text-center gap-6">
+                <!-- Frame Gambar Utama dengan Gaya Hologram Cyber -->
+                <div class="relative w-[380px] h-[220px] rounded-xl overflow-hidden border-2 border-emerald-500/30 shadow-2xl shadow-emerald-500/10 bg-slate-900 flex items-center justify-center">
+                    <img src="1726796310_9333cce26cee88e6441d.jpg" 
+                         alt="Topologi Jaringan Global" 
+                         class="w-full h-full object-cover opacity-90 transition-transform duration-700 hover:scale-105"
+                         onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=600&q=80';">
+                    <!-- Laser Scanning Effect -->
+                    <div class="absolute inset-x-0 h-1 bg-gradient-to-r from-transparent via-emerald-400 to-transparent top-0 animate-bounce opacity-40"></div>
+                </div>
+
+                <!-- Judul & Deskripsi -->
+                <div class="space-y-1">
+                    <h1 class="text-3xl font-black bg-gradient-to-r from-emerald-400 via-teal-300 to-blue-400 bg-clip-text text-transparent tracking-wider font-mono">
+                        LAB MAYA INTERAKTIF
+                    </h1>
+                    <p class="text-xs text-slate-400 font-mono tracking-widest uppercase">Eksplorasi & Simulasi Topologi Fisik Jaringan</p>
+                </div>
+
+                <!-- Kontrol Loading & Tombol Mulai -->
+                <div class="w-80 h-16 flex flex-col items-center justify-center relative">
+                    <!-- Loading Bar -->
+                    <div id="splash-loading-container" class="w-full space-y-2">
+                        <div class="flex justify-between items-center text-[10px] font-mono text-emerald-400">
+                            <span>MENGINSTALASI PERANGKAT LAB...</span>
+                            <span id="loading-percentage">0%</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+                            <div id="loading-bar" class="h-full w-0 bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-100 shadow-[0_0_8px_rgba(16,185,129,0.5)]"></div>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Mulai (Hidden Secara Default, Muncul Setelah 100%) -->
+                    <button id="btn-mulai-lab" onclick="mulaiLab()" class="hidden px-8 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs uppercase tracking-widest rounded-xl shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/40 border border-emerald-300/30 transition-all duration-300 transform hover:-translate-y-0.5 active:translate-y-0">
+                        Mulai Jaringan
+                    </button>
+                </div>
+
+                <!-- Kurikulum Tag -->
+                <div class="text-[10px] text-slate-500 font-mono">
+                    TARGET: FASE F SMA/MA • VERSI STABIL v1.2.0
+                </div>
+            </div>
+        </div>
+
+        <!-- HEADER LAB -->
+        <header class="h-16 border-b border-slate-800 bg-cyber-panel/90 px-6 flex items-center justify-between z-10">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center border border-emerald-500/30">
+                    <!-- SVG Network Icon -->
+                    <svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 110-4 2 2 0 010 4zM5 11a2 2 0 110-4 2 2 0 010 4zM9 21h6m-6 0a2 2 0 110-4 2 2 0 010 4zm6 0a2 2 0 100-4 2 2 0 000 4z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold bg-gradient-to-r from-emerald-400 to-teal-200 bg-clip-text text-transparent">LAB MAYA JARINGAN</h1>
+                    <p class="text-[10px] text-slate-400 font-mono tracking-wider">TOPOLOGI FISIK • FASE F SMA/MA</p>
+                </div>
+            </div>
+
+            <!-- TAB CONTROLLER -->
+            <nav class="flex items-center gap-1 bg-slate-950/60 p-1 rounded-xl border border-slate-800/80">
+                <button onclick="switchTab('teori')" id="btn-teori" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Teori</button>
+                <button onclick="switchTab('prosedur')" id="btn-prosedur" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-100 transition-all duration-200">Prosedur</button>
+                <button onclick="switchTab('simulasi')" id="btn-simulasi" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-100 transition-all duration-200">Simulasi</button>
+                <button onclick="switchTab('lkpd')" id="btn-lkpd" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-100 transition-all duration-200">LKPD</button>
+                <button onclick="switchTab('kuis')" id="btn-kuis" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-100 transition-all duration-200">Kuis AKM</button>
+                <button onclick="switchTab('pengembang')" id="btn-pengembang" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-100 transition-all duration-200">Pengembang</button>
+            </nav>
+
+            <!-- AKSESORIS KONTROL -->
+            <div class="flex items-center gap-3">
+                <button id="sound-toggle" onclick="toggleSound()" class="w-9 h-9 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center hover:bg-slate-800 text-slate-300 transition-all" title="Toggle Suara">
+                    <!-- Icon Speaker Active -->
+                    <svg id="sound-on-icon" class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    </svg>
+                    <!-- Icon Speaker Mute (Hidden) -->
+                    <svg id="sound-off-icon" class="w-5 h-5 text-slate-500 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zm11.293-8.707a1 1 0 011.414 0L21 9.586l2.293-2.293a1 1 0 111.414 1.414L22.414 11l2.293 2.293a1 1 0 01-1.414 1.414L21 12.414l-2.293 2.293a1 1 0 01-1.414-1.414L19.586 11l-2.293-2.293a1 1 0 010-1.414z" />
+                    </svg>
+                </button>
+                <button onclick="resetAll()" class="px-4 py-1.5 rounded-lg bg-red-950/40 hover:bg-red-900/40 text-red-400 hover:text-red-300 text-xs border border-red-900/30 transition-all font-semibold flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.27 15" />
+                    </svg>
+                    Reset Lab
+                </button>
+            </div>
+        </header>
+
+        <!-- KONTEN UTAMA (Satu Halaman Penuh Fleksibel tanpa scroll internal) -->
+        <main class="flex-1 overflow-hidden relative p-4 flex gap-4">
+
+            <!-- TAB 1: TEORI -->
+            <section id="tab-teori" class="tab-content w-full h-full flex gap-4">
+                <!-- Sisi Kiri: List Pilihan Topologi -->
+                <div class="w-1/3 flex flex-col gap-2 h-full">
+                    <h3 class="text-sm font-bold text-slate-400 tracking-wider uppercase mb-1 font-mono">Pilih Jenis Topologi</h3>
+                    <button onclick="showTeori('bus')" id="btn-t-bus" class="teori-sel-btn w-full p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-bold text-left flex items-center gap-3 transition-all">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Topologi Bus (Linear)
+                    </button>
+                    <button onclick="showTeori('star')" id="btn-t-star" class="teori-sel-btn w-full p-3 rounded-xl bg-slate-900 border border-slate-800/80 text-slate-300 font-bold text-left flex items-center gap-3 hover:bg-slate-850 transition-all">
+                        <span class="w-2 h-2 rounded-full bg-slate-600"></span> Topologi Star (Bintang)
+                    </button>
+                    <button onclick="showTeori('ring')" id="btn-t-ring" class="teori-sel-btn w-full p-3 rounded-xl bg-slate-900 border border-slate-800/80 text-slate-300 font-bold text-left flex items-center gap-3 hover:bg-slate-850 transition-all">
+                        <span class="w-2 h-2 rounded-full bg-slate-600"></span> Topologi Ring (Cincin)
+                    </button>
+                    <button onclick="showTeori('mesh')" id="btn-t-mesh" class="teori-sel-btn w-full p-3 rounded-xl bg-slate-900 border border-slate-800/80 text-slate-300 font-bold text-left flex items-center gap-3 hover:bg-slate-850 transition-all">
+                        <span class="w-2 h-2 rounded-full bg-slate-600"></span> Topologi Mesh (Jala)
+                    </button>
+                    <div class="flex-1 bg-slate-950/40 rounded-xl p-3 border border-slate-850 flex flex-col justify-between">
+                        <p class="text-[11px] text-slate-400 leading-relaxed italic">"Setiap topologi memiliki karakteristik tersendiri yang memengaruhi efisiensi pengiriman data, biaya pemasangan, dan toleransi kegagalan sistem jaringannya."</p>
+                        <div class="text-[10px] text-emerald-500/80 font-mono">Fase F - Kurikulum Merdeka</div>
+                    </div>
+                </div>
+                <!-- Sisi Kanan: Detail Teori Dinamis -->
+                <div class="w-2/3 h-full bg-slate-950/40 border border-slate-850 rounded-xl p-4 flex flex-col justify-between overflow-y-auto">
+                    <div id="teori-content">
+                        <!-- Default Bus Content -->
+                        <h2 id="t-nama" class="text-xl font-extrabold text-emerald-400 mb-2">Topologi Bus</h2>
+                        <p id="t-deskripsi" class="text-xs text-slate-300 leading-relaxed mb-4">Topologi Bus menggunakan satu kabel pusat (backbone) sebagai media transmisi utama yang menghubungkan seluruh node. Ujung kabel backbone harus ditutup dengan terminator untuk memantulkan sinyal dan mencegah interferensi.</p>
+                        
+                        <div class="grid grid-cols-2 gap-3 mb-4 text-xs">
+                            <div class="bg-slate-900/80 p-3 rounded-lg border border-slate-800">
+                                <h4 class="font-bold text-emerald-400 mb-1 flex items-center gap-1">
+                                    <span class="text-emerald-500">✓</span> Kelebihan
+                                </h4>
+                                <ul id="t-kelebihan" class="list-disc pl-4 text-slate-400 space-y-1 text-[11px]">
+                                    <li>Biaya instalasi sangat murah karena hemat kabel.</li>
+                                    <li>Struktur sangat sederhana dan mudah dimengerti.</li>
+                                    <li>Mudah untuk menambah node baru secara linear.</li>
+                                </ul>
+                            </div>
+                            <div class="bg-slate-900/80 p-3 rounded-lg border border-slate-800">
+                                <h4 class="font-bold text-red-400 mb-1 flex items-center gap-1">
+                                    <span class="text-red-500">✗</span> Kekurangan
+                                </h4>
+                                <ul id="t-kekurangan" class="list-disc pl-4 text-slate-400 space-y-1 text-[11px]">
+                                    <li>Jika kabel utama putus, seluruh jaringan akan lumpuh total.</li>
+                                    <li>Sering terjadi tabrakan data (collision) jika lalu lintas padat.</li>
+                                    <li>Mendeteksi kerusakan node tunggal sangat sulit.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Info Formula -->
+                        <div class="p-3 bg-blue-950/20 border border-blue-900/40 rounded-lg flex items-center justify-between">
+                            <div>
+                                <h5 class="text-xs font-bold text-blue-400">Rumus Kebutuhan Kabel (Konektor)</h5>
+                                <p id="t-rumus-label" class="text-[10px] text-slate-400 mt-0.5">Jumlah link fisik penghubung pada topologi linear:</p>
+                            </div>
+                            <div class="px-3 py-1 bg-blue-900/40 text-blue-300 font-mono text-xs rounded border border-blue-800" id="t-rumus">
+                                $N - 1$
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: PROSEDUR -->
+            <section id="tab-prosedur" class="tab-content w-full h-full flex flex-col justify-between hidden">
+                <div class="flex-1 flex gap-4 items-center">
+                    <div class="w-1/2 flex flex-col gap-3">
+                        <div class="bg-slate-950/40 border border-emerald-500/20 rounded-xl p-4">
+                            <h3 class="text-md font-bold text-emerald-400 mb-2 flex items-center gap-2">
+                                <span class="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/10 text-xs border border-emerald-500/30">1</span>
+                                Mengenal Area Kerja
+                            </h3>
+                            <p class="text-xs text-slate-300 leading-relaxed">Pindah ke tab <strong class="text-emerald-300">Simulasi</strong>. Anda akan melihat kanvas jaringan, tombol kontrol atas (preset), dan tombol interaksi di bagian bawah panel simulasi.</p>
+                        </div>
+                        <div class="bg-slate-950/40 border border-slate-800 rounded-xl p-4">
+                            <h3 class="text-md font-bold text-blue-400 mb-2 flex items-center gap-2">
+                                <span class="flex h-5 w-5 items-center justify-center rounded-full bg-blue-500/10 text-xs border border-blue-500/30">2</span>
+                                Membuat Topologi & Sambungan
+                            </h3>
+                            <p class="text-xs text-slate-300 leading-relaxed">Anda dapat menggunakan preset instan (Star, Bus, Ring, Mesh) untuk langsung merakit jaringan, atau membuat sambungan manual dengan mengklik opsi <strong class="text-blue-300">Sambungkan Kabel</strong> lalu klik dua node berturut-turut.</p>
+                        </div>
+                        <div class="bg-slate-950/40 border border-purple-500/20 rounded-xl p-4">
+                            <h3 class="text-md font-bold text-purple-400 mb-2 flex items-center gap-2">
+                                <span class="flex h-5 w-5 items-center justify-center rounded-full bg-purple-500/10 text-xs border border-purple-500/30">3</span>
+                                Mengirim Sinyal / Ping Test
+                            </h3>
+                            <p class="text-xs text-slate-300 leading-relaxed">Aktifkan tombol <strong class="text-purple-300">Kirim Paket</strong>, klik node asal kemudian klik node tujuan. Saksikan jalannya sinyal data dalam jaringan, uji efektivitasnya, dan kumpulkan data untuk LKPD.</p>
+                        </div>
+                    </div>
+
+                    <!-- Visual Pendukung Prosedur -->
+                    <div class="w-1/2 h-full bg-slate-900/60 rounded-xl border border-slate-800 p-6 flex flex-col justify-center items-center text-center gap-4">
+                        <div class="w-20 h-20 bg-emerald-500/10 rounded-full flex items-center justify-center border border-emerald-500/20 animate-pulse">
+                            <svg class="w-10 h-10 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h4 class="text-md font-bold text-slate-200">Siap Melakukan Pengamatan?</h4>
+                            <p class="text-xs text-slate-400 mt-2 max-w-sm">Gunakan simulasi interaktif untuk menyelesaikan Lembar Kerja Peserta Didik (LKPD). Pastikan audio perangkat Anda menyala.</p>
+                        </div>
+                        <button onclick="switchTab('simulasi')" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-slate-100 rounded-lg text-xs font-bold transition-all shadow-lg shadow-emerald-950/40">
+                            Buka Simulasi Sekarang
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: SIMULASI -->
+            <section id="tab-simulasi" class="tab-content w-full h-full flex gap-4 hidden">
+                <!-- Sisi Kiri: Panel Kontrol Jaringan -->
+                <div class="w-1/4 h-full flex flex-col justify-between gap-3">
+                    <div class="bg-slate-950/40 border border-slate-850 p-3 rounded-xl flex flex-col gap-2">
+                        <span class="text-[10px] font-mono text-emerald-400 tracking-wider">PRESET TOPOLOGI</span>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="generatePreset('bus')" class="py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/40 rounded-lg text-xs font-semibold text-slate-300 transition-all flex flex-col items-center gap-1">
+                                <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 13h-4v3a2 2 0 01-2 2H9a2 2 0 01-2-2v-3H3m16 0V9a2 2 0 00-2-2h-4V4a2 2 0 00-2-2H9a2 2 0 00-2 2v3H3m16 0a2 2 0 012 2v4a2 2 0 01-2 2H3a2 2 0 01-2-2V9a2 2 0 012-2h16z"/></svg>
+                                <span>Bus</span>
+                            </button>
+                            <button onclick="generatePreset('star')" class="py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/40 rounded-lg text-xs font-semibold text-slate-300 transition-all flex flex-col items-center gap-1">
+                                <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.9 1.39-.9 1.69 0l5.44 11a1 1 0 00.95.69h11.4c1 0 1.4 1.29.6 2l-9.2 6.7a1 1 0 00-.3 1.1l3.5 11c.3.9-.7 1.7-1.4 1.1L12 36.5a1 1 0 00-1.1 0l-9.2 6.7c-.7.6-1.7-.2-1.4-1.1l3.5-11a1 1 0 00-.3-1.1L.3 17.6c-.8-.71-.4-2 .6-2h11.4a1 1 0 00.95-.69l5.44-11z" transform="scale(0.55)"/></svg>
+                                <span>Star</span>
+                            </button>
+                            <button onclick="generatePreset('ring')" class="py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/40 rounded-lg text-xs font-semibold text-slate-300 transition-all flex flex-col items-center gap-1">
+                                <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 21a9 9 0 100-18 9 9 0 000 18z"/></svg>
+                                <span>Ring</span>
+                            </button>
+                            <button onclick="generatePreset('mesh')" class="py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/40 rounded-lg text-xs font-semibold text-slate-300 transition-all flex flex-col items-center gap-1">
+                                <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4h16v16H4z M4 4l16 16 M20 4L4 20"/></svg>
+                                <span>Mesh</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950/40 border border-slate-850 p-3 rounded-xl flex flex-col gap-2">
+                        <span class="text-[10px] font-mono text-emerald-400 tracking-wider">KONTROL INTERAKSI</span>
+                        <div class="flex flex-col gap-2">
+                            <button id="btn-cable-tool" onclick="toggleCableTool()" class="w-full py-2 bg-slate-900 border border-slate-800 hover:bg-slate-850 text-slate-300 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+                                <span>Sambungkan Kabel</span>
+                            </button>
+                            <button id="btn-ping-tool" onclick="togglePingTool()" class="w-full py-2 bg-slate-900 border border-slate-800 hover:bg-slate-850 text-slate-300 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                                <span>Kirim Paket (Ping)</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Panel Info Status Realtime -->
+                    <div class="flex-1 bg-slate-950/40 border border-slate-850 rounded-xl p-3 flex flex-col justify-between">
+                        <span class="text-[10px] font-mono text-emerald-400 tracking-wider">TERMINAL LOG JARINGAN</span>
+                        <div id="sim-status-log" class="text-[10px] font-mono text-slate-400 leading-relaxed overflow-y-auto max-h-[110px] space-y-1">
+                            <div>[Sistem] Lab Jaringan aktif.</div>
+                            <div>[Petunjuk] Pilih Preset atau buat Topologi Anda sendiri.</div>
+                        </div>
+                        <div class="text-[10px] text-slate-500 font-semibold flex justify-between items-center border-t border-slate-800/80 pt-2">
+                            <span>Status: Ready</span>
+                            <span id="cable-count-display">Kabel: 0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sisi Kanan: Area Kanvas Simulasi Interaktif -->
+                <div class="w-3/4 h-full bg-slate-950/60 rounded-xl border border-slate-850 relative overflow-hidden" id="canvas-container">
+                    <!-- Layer Background Grid / Visual -->
+                    <div class="absolute inset-0 bg-grid opacity-30 pointer-events-none"></div>
+
+                    <!-- SVG Layer untuk Garis Kabel -->
+                    <svg id="svg-cable-layer" class="absolute inset-0 w-full h-full pointer-events-none z-0"></svg>
+
+                    <!-- SVG Layer untuk Animasi Paket Data Sinyal -->
+                    <svg id="svg-packet-layer" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+
+                    <!-- Node Container (DOM Elements diletakkan di atas SVG) -->
+                    <div id="nodes-container" class="absolute inset-0 z-20"></div>
+
+                    <!-- Overlay Petunjuk / Status Alat Aktif -->
+                    <div class="absolute top-3 left-3 bg-slate-900/90 border border-emerald-500/20 px-3 py-1.5 rounded-lg flex items-center gap-2 pointer-events-none">
+                        <span class="relative flex h-2 w-2">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                        </span>
+                        <span id="tool-status-display" class="text-[10px] font-mono text-emerald-400 font-bold uppercase tracking-wider">Mode: Navigasi Bebas</span>
+                    </div>
+
+                    <!-- Terminator visual jika mode Bus -->
+                    <div id="terminator-left" class="absolute left-6 top-1/2 -translate-y-1/2 w-4 h-8 bg-slate-800 border-2 border-slate-600 rounded flex items-center justify-center text-[8px] font-bold text-slate-400 hidden pointer-events-none">T</div>
+                    <div id="terminator-right" class="absolute right-6 top-1/2 -translate-y-1/2 w-4 h-8 bg-slate-800 border-2 border-slate-600 rounded flex items-center justify-center text-[8px] font-bold text-slate-400 hidden pointer-events-none">T</div>
+                </div>
+            </section>
+
+            <!-- TAB 4: LKPD -->
+            <section id="tab-lkpd" class="tab-content w-full h-full flex gap-4 hidden">
+                <div class="w-full h-full bg-slate-950/40 border border-slate-850 rounded-xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-4">
+                            <div>
+                                <h2 class="text-md font-extrabold text-emerald-400">Lembar Kerja Peserta Didik (LKPD)</h2>
+                                <p class="text-xs text-slate-400">Analisis hubungan topologi fisik dan ketersediaan jalur transmisi data.</p>
+                            </div>
+                            <span class="text-[10px] bg-slate-900 border border-slate-800 px-3 py-1 rounded font-mono text-emerald-400">Fase F - Kegiatan 1</span>
+                        </div>
+
+                        <!-- Latihan & Isian -->
+                        <div class="space-y-4">
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-200 mb-1.5">1. Skenario: Anda diminta membangun jaringan dengan 5 komputer. Berapa jumlah kabel minimal yang dibutuhkan?</h4>
+                                <div class="grid grid-cols-4 gap-3 text-xs">
+                                    <label class="flex items-center gap-2 bg-slate-900/60 p-2.5 rounded-lg border border-slate-800 cursor-pointer hover:bg-slate-800 transition-all">
+                                        <input type="radio" name="lkpd-q1" value="star" class="accent-emerald-500">
+                                        <span>Topologi Star: 4 Kabel</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 bg-slate-900/60 p-2.5 rounded-lg border border-slate-800 cursor-pointer hover:bg-slate-800 transition-all">
+                                        <input type="radio" name="lkpd-q1" value="ring" class="accent-emerald-500">
+                                        <span>Topologi Ring: 5 Kabel</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 bg-slate-900/60 p-2.5 rounded-lg border border-slate-800 cursor-pointer hover:bg-slate-800 transition-all">
+                                        <input type="radio" name="lkpd-q1" value="mesh" class="accent-emerald-500">
+                                        <span>Topologi Mesh: 10 Kabel</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 bg-slate-900/60 p-2.5 rounded-lg border border-slate-800 cursor-pointer hover:bg-slate-800 transition-all">
+                                        <input type="radio" name="lkpd-q1" value="all" class="accent-emerald-500">
+                                        <span>Semua jawaban benar</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-200 mb-1.5">2. Analisis Kasus: Jika satu node komputer pada Topologi Ring mengalami kerusakan hardware pada NIC-nya, apa yang terjadi pada lalu lintas transmisi data global?</h4>
+                                <textarea id="lkpd-q2" class="w-full h-16 bg-slate-900 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-300 focus:outline-none focus:border-emerald-500/50 resize-none placeholder:text-slate-600" placeholder="Tulis analisis Anda berdasarkan hasil uji coba simulasi ring..."></textarea>
+                            </div>
+
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-200 mb-1.5">3. Hubungan Rumus Kabel: Mengapa Topologi Mesh memiliki kompleksitas kebutuhan kabel tertinggi? Jelaskan relasinya dengan formula $N(N-1)/2$.</h4>
+                                <input id="lkpd-q3" type="text" class="w-full bg-slate-900 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-300 focus:outline-none focus:border-emerald-500/50 placeholder:text-slate-600" placeholder="Jawaban singkat relasi rumus...">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between border-t border-slate-800 pt-3">
+                        <button onclick="checkLKPD()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-slate-100 rounded-lg text-xs font-bold transition-all">
+                            Kirim Jawaban LKPD
+                        </button>
+                        <span id="lkpd-feedback" class="text-xs font-semibold text-slate-400">Isi seluruh lembar kerja dengan cermat.</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 5: KUIS (AKM TYPE) -->
+            <section id="tab-kuis" class="tab-content w-full h-full flex gap-4 hidden">
+                <div class="w-full h-full bg-slate-950/40 border border-slate-850 rounded-xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-4">
+                            <div>
+                                <h2 class="text-md font-extrabold text-amber-400">Evaluasi Pemahaman - Kuis AKM</h2>
+                                <p class="text-xs text-slate-400">Asesmen Kompetensi Jaringan (Pilihan Ganda Kompleks, Benar/Salah, Menjodohkan).</p>
+                            </div>
+                            <span class="text-[10px] bg-slate-900 border border-slate-800 px-3 py-1 rounded font-mono text-amber-400">Asesmen Mandiri</span>
+                        </div>
+
+                        <!-- Konten Pertanyaan Kuis secara Slider (Simulasi Halaman) -->
+                        <div id="quiz-slides" class="space-y-4">
+                            <!-- Soal 1: PG Kompleks -->
+                            <div class="quiz-slide" id="q-slide-1">
+                                <span class="text-[10px] uppercase font-mono text-emerald-400 block mb-1">SOAL 1: PILIHAN GANDA KOMPLEKS (Pilih lebih dari satu)</span>
+                                <h4 class="text-xs font-bold text-slate-200 leading-relaxed mb-2.5">Sekolah ingin merancang lab komputer baru yang aman terhadap kegagalan jaringan lokal, di mana jika salah satu komputer rusak, aktivitas komputer lain sama sekali tidak terganggu. Manakah jenis topologi fisik yang memenuhi kebutuhan tersebut?</h4>
+                                <div class="grid grid-cols-2 gap-3 text-xs">
+                                    <label class="flex items-center gap-3 bg-slate-900/60 p-3 rounded-lg border border-slate-800 cursor-pointer hover:bg-slate-800/80">
+                                        <input type="checkbox" id="q1-a1" class="w-4 h-4 rounded text-emerald-500 bg-slate-800 border-slate-700 focus:ring-emerald-500">
+                                        <span>Topologi Star (Bintang)</span>
+                                    </label>
+                                    <label class="flex items-center gap-3 bg-slate-900/60 p-3 rounded-lg border border-slate-800 cursor-pointer hover:bg-slate-800/80">
+                                        <input type="checkbox" id="q1-a2" class="w-4 h-4 rounded text-emerald-500 bg-slate-800 border-slate-700 focus:ring-emerald-500">
+                                        <span>Topologi Ring (Cincin)</span>
+                                    </label>
+                                    <label class="flex items-center gap-3 bg-slate-900/60 p-3 rounded-lg border border-slate-800 cursor-pointer hover:bg-slate-800/80">
+                                        <input type="checkbox" id="q1-a3" class="w-4 h-4 rounded text-emerald-500 bg-slate-800 border-slate-700 focus:ring-emerald-500">
+                                        <span>Topologi Mesh (Jala)</span>
+                                    </label>
+                                    <label class="flex items-center gap-3 bg-slate-900/60 p-3 rounded-lg border border-slate-800 cursor-pointer hover:bg-slate-800/80">
+                                        <input type="checkbox" id="q1-a4" class="w-4 h-4 rounded text-emerald-500 bg-slate-800 border-slate-700 focus:ring-emerald-500">
+                                        <span>Topologi Bus (dengan backbone)</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Soal 2: Benar / Salah -->
+                            <div class="quiz-slide hidden" id="q-slide-2">
+                                <span class="text-[10px] uppercase font-mono text-emerald-400 block mb-1">SOAL 2: PILIHAN BENAR / SALAH</span>
+                                <h4 class="text-xs font-bold text-slate-200 leading-relaxed mb-3">Tentukan keabsahan pernyataan mengenai efektivitas topologi jaringan berikut:</h4>
+                                <div class="space-y-2 text-xs">
+                                    <div class="flex items-center justify-between p-2.5 bg-slate-900/60 rounded-lg border border-slate-800">
+                                        <span>A. "Topologi mesh dengan 10 node membutuhkan persis sebanyak 45 link kabel."</span>
+                                        <div class="flex gap-2">
+                                            <button onclick="setBS(1, true)" id="bs1-t" class="px-3 py-1 bg-slate-950 border border-slate-800 text-slate-400 rounded hover:bg-emerald-500/20 hover:text-emerald-400 font-bold">Benar</button>
+                                            <button onclick="setBS(1, false)" id="bs1-f" class="px-3 py-1 bg-slate-950 border border-slate-800 text-slate-400 rounded hover:bg-red-500/20 hover:text-red-400 font-bold">Salah</button>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-between p-2.5 bg-slate-900/60 rounded-lg border border-slate-800">
+                                        <span>B. "Kegagalan pada satu node ring tidak akan mengganggu transmisi data karena bersifat dual-path secara default."</span>
+                                        <div class="flex gap-2">
+                                            <button onclick="setBS(2, true)" id="bs2-t" class="px-3 py-1 bg-slate-950 border border-slate-800 text-slate-400 rounded hover:bg-emerald-500/20 hover:text-emerald-400 font-bold">Benar</button>
+                                            <button onclick="setBS(2, false)" id="bs2-f" class="px-3 py-1 bg-slate-950 border border-slate-800 text-slate-400 rounded hover:bg-red-500/20 hover:text-red-400 font-bold">Salah</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Soal 3: Menjodohkan Karakteristik -->
+                            <div class="quiz-slide hidden" id="q-slide-3">
+                                <span class="text-[10px] uppercase font-mono text-emerald-400 block mb-1">SOAL 3: MENJODOHKAN (MATCHING)</span>
+                                <h4 class="text-xs font-bold text-slate-200 leading-relaxed mb-3">Pasangkan topologi di sebelah kiri dengan deskripsi karakteristik yang sesuai di sebelah kanan:</h4>
+                                <div class="space-y-2 text-xs">
+                                    <div class="flex items-center justify-between p-2 bg-slate-900/40 rounded border border-slate-800">
+                                        <span>1. Star Topology</span>
+                                        <select id="match-1" class="bg-slate-950 text-slate-300 border border-slate-800 rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500">
+                                            <option value="">-- Pilih Jawaban --</option>
+                                            <option value="A">Menggunakan Terminator di ujung kabel backbone</option>
+                                            <option value="B">Sentralisasi menggunakan perangkat Hub/Switch</option>
+                                            <option value="C">Seluruh komputer terhubung satu dengan lainnya secara langsung</option>
+                                        </select>
+                                    </div>
+                                    <div class="flex items-center justify-between p-2 bg-slate-900/40 rounded border border-slate-800">
+                                        <span>2. Mesh Topology</span>
+                                        <select id="match-2" class="bg-slate-950 text-slate-300 border border-slate-800 rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500">
+                                            <option value="">-- Pilih Jawaban --</option>
+                                            <option value="A">Menggunakan Terminator di ujung kabel backbone</option>
+                                            <option value="B">Sentralisasi menggunakan perangkat Hub/Switch</option>
+                                            <option value="C">Seluruh komputer terhubung satu dengan lainnya secara langsung</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kuis Footer Kontrol Navigasi -->
+                    <div class="flex items-center justify-between border-t border-slate-800 pt-3">
+                        <div class="flex gap-2">
+                            <button id="prev-quiz" onclick="prevSlide()" class="px-4 py-1.5 bg-slate-900 border border-slate-850 hover:bg-slate-800 text-slate-300 rounded text-xs transition-all disabled:opacity-40" disabled>Sebelumnya</button>
+                            <button id="next-quiz" onclick="nextSlide()" class="px-4 py-1.5 bg-slate-900 border border-slate-850 hover:bg-slate-800 text-slate-300 rounded text-xs transition-all">Selanjutnya</button>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span id="quiz-score-indicator" class="text-xs text-slate-400 font-mono">Kemajuan: Halaman 1/3</span>
+                            <button onclick="submitQuiz()" class="px-5 py-2 bg-amber-600 hover:bg-amber-500 text-slate-100 rounded-lg text-xs font-bold transition-all">Selesaikan Kuis</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 6: PENGEMBANG -->
+            <section id="tab-pengembang" class="tab-content w-full h-full flex gap-4 hidden">
+                <div class="w-1/3 h-full flex flex-col justify-between items-center bg-slate-950/40 border border-slate-850 rounded-xl p-6 text-center">
+                    <div class="flex-1 flex flex-col justify-center items-center gap-4">
+                        <!-- Profil Foto Deli Januartini (Proportional & Glowing Sci-Fi Frame) -->
+                        <div class="relative w-28 h-28 rounded-full p-1 bg-gradient-to-tr from-emerald-500 via-teal-400 to-blue-500 shadow-lg shadow-emerald-500/20 overflow-hidden">
+                            <div class="w-full h-full rounded-full overflow-hidden bg-slate-950">
+                                <img src="Screenshot 2026-07-02 132940.jpg" 
+                                     alt="Deli Januartini" 
+                                     class="w-full h-full object-cover object-[center_12%] scale-110 contrast-[1.05]"
+                                     onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=300&q=80';">
+                            </div>
+                            <!-- Sci-Fi Inner Overlay Ring -->
+                            <div class="absolute inset-0 rounded-full border border-emerald-400/30 animate-pulse pointer-events-none"></div>
+                        </div>
+                        <div>
+                            <h3 class="text-md font-bold text-slate-200">Deli Januartini</h3>
+                            <p class="text-[11px] font-mono text-emerald-400 font-semibold tracking-wider uppercase mt-1">SMAN 2 Busungbiu</p>
+                        </div>
+                        <p class="text-xs text-slate-400 leading-relaxed">Berkomitmen menghadirkan simulasi interaktif yang mendalam bagi siswa agar menguasai konsep jaringan fisik dan logis dengan mudah.</p>
+                    </div>
+                    <div class="text-[10px] text-slate-500 border-t border-slate-900/80 pt-3 w-full font-mono">Versi Aplikasi: 1.2.0 (Stabil)</div>
+                </div>
+
+                <!-- Detail Kurikulum & Capaian Belajar -->
+                <div class="w-2/3 h-full bg-slate-950/40 border border-slate-850 rounded-xl p-5 flex flex-col justify-between overflow-y-auto">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-slate-200 uppercase tracking-widest font-mono mb-4 border-b border-slate-800 pb-2">Target Capaian Pembelajaran (Fase F)</h3>
+                        
+                        <div class="space-y-3.5">
+                            <div class="flex gap-3">
+                                <div class="w-6 h-6 rounded bg-emerald-500/10 flex items-center justify-center text-emerald-400 font-bold text-xs border border-emerald-500/20 shrink-0">1</div>
+                                <div>
+                                    <h4 class="text-xs font-bold text-slate-300">Kompetensi Inti</h4>
+                                    <p class="text-[11px] text-slate-400 leading-relaxed mt-1">Siswa mampu menganalisis berbagai jenis topologi jaringan komputer baik secara fisik maupun logis, merancang arsitektur jaringan, serta melakukan troubleshooting jika terjadi kegagalan transmisi data.</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-3">
+                                <div class="w-6 h-6 rounded bg-blue-500/10 flex items-center justify-center text-blue-400 font-bold text-xs border border-blue-500/20 shrink-0">2</div>
+                                <div>
+                                    <h4 class="text-xs font-bold text-slate-300">Metodologi Asesmen</h4>
+                                    <p class="text-[11px] text-slate-400 leading-relaxed mt-1">Pemanfaatan instrumen evaluasi setara AKM (Asesmen Kompetensi Minimum) guna mengukur kecakapan literasi digital, pemecahan kasus jaringan, dan penalaran teknis siswa.</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-3">
+                                <div class="w-6 h-6 rounded bg-purple-500/10 flex items-center justify-center text-purple-400 font-bold text-xs border border-purple-500/20 shrink-0">3</div>
+                                <div>
+                                    <h4 class="text-xs font-bold text-slate-300">Petunjuk Penggunaan Lab Maya</h4>
+                                    <p class="text-[11px] text-slate-400 leading-relaxed mt-1">Gunakan tab simulasi secara dinamis. Anda dapat menggerakkan node secara drag-and-drop untuk menyusun topologi yang rapi dan estetis.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between p-3 bg-slate-900/60 rounded-lg border border-slate-800 text-xs">
+                        <span class="text-slate-400">Media didukung oleh Google Gemini untuk pendidikan nasional.</span>
+                        <span class="font-bold text-emerald-400">Kurikulum Merdeka 2026</span>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- FOOTER LAB / STATUS BAR -->
+        <footer class="h-10 border-t border-slate-800 bg-slate-950/80 px-6 flex items-center justify-between text-[11px] text-slate-500 z-10 font-mono">
+            <div>Sistem Operasi: <span class="text-emerald-500 font-bold">Lab Jaringan v1.2</span></div>
+            <div id="footer-status">Status: Sesi belajar aktif</div>
+            <div>Rasio Aspek 16:9 • Full Screen</div>
+        </footer>
+    </div>
+
+    <!-- AUDIO CONTROLLERS (Web Audio API Synthesizer) -->
+    <script>
+        // Variabel Kontrol Audio
+        let isSoundEnabled = true;
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playTone(freq, type, duration, vol = 0.1) {
+            if (!isSoundEnabled) return;
+            try {
+                // Pastikan audio context resume jika suspended (kebijakan browser)
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = type;
+                osc.frequency.value = freq;
+                
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                console.log("Audio Error:", e);
+            }
+        }
+
+        function sndClick() { playTone(600, 'sine', 0.15, 0.08); }
+        function sndSuccess() { playTone(880, 'sine', 0.1, 0.1); setTimeout(() => playTone(1200, 'sine', 0.25, 0.1), 80); }
+        function sndError() { playTone(220, 'sawtooth', 0.4, 0.12); }
+        function sndConnect() { playTone(440, 'triangle', 0.2, 0.1); setTimeout(() => playTone(554, 'triangle', 0.2, 0.1), 100); }
+        function sndReset() { playTone(800, 'sine', 0.1, 0.08); setTimeout(() => playTone(400, 'sine', 0.2, 0.08), 80); }
+        
+        // Efek Spesial Startup Splash Screen
+        function sndStartupProgress() { playTone(700, 'sine', 0.08, 0.04); }
+        function sndLoadedReady() {
+            playTone(523.25, 'triangle', 0.15, 0.08); // C5
+            setTimeout(() => playTone(659.25, 'triangle', 0.15, 0.08), 100); // E5
+            setTimeout(() => playTone(783.99, 'triangle', 0.15, 0.08), 200); // G5
+            setTimeout(() => playTone(1046.50, 'sine', 0.4, 0.12), 300); // C6
+        }
+        function sndMulaiLab() {
+            playTone(800, 'sine', 0.1, 0.1);
+            setTimeout(() => playTone(1200, 'sine', 0.15, 0.1), 80);
+            setTimeout(() => playTone(1600, 'sine', 0.3, 0.12), 160);
+        }
+
+        function toggleSound() {
+            isSoundEnabled = !isSoundEnabled;
+            const onIcon = document.getElementById('sound-on-icon');
+            const offIcon = document.getElementById('sound-off-icon');
+            if (isSoundEnabled) {
+                onIcon.classList.remove('hidden');
+                offIcon.classList.add('hidden');
+                sndSuccess();
+            } else {
+                onIcon.classList.add('hidden');
+                offIcon.classList.remove('hidden');
+            }
+        }
+    </script>
+
+    <!-- LOADING & START SYSTEM SCRIPT -->
+    <script>
+        // Proses Simulasi Loading saat Dokumen Siap
+        window.addEventListener('load', () => {
+            let progress = 0;
+            const loadingBar = document.getElementById('loading-bar');
+            const percentLabel = document.getElementById('loading-percentage');
+            const loadingContainer = document.getElementById('splash-loading-container');
+            const btnMulai = document.getElementById('btn-mulai-lab');
+
+            const interval = setInterval(() => {
+                progress += Math.floor(Math.random() * 8) + 4;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                    
+                    // Selesai Loading, Bunyikan Chime Sukses
+                    sndLoadedReady();
+
+                    // Sembunyikan Loading, Tampilkan Tombol Mulai
+                    setTimeout(() => {
+                        loadingContainer.classList.add('hidden');
+                        btnMulai.classList.remove('hidden');
+                        btnMulai.classList.add('animate-pulse');
+                    }, 400);
+                }
+                
+                loadingBar.style.width = progress + '%';
+                percentLabel.innerText = progress + '%';
+                
+                // Bunyikan nada penanda progress loading secara acak
+                if (progress % 12 === 0 || progress % 15 === 0) {
+                    sndStartupProgress();
+                }
+            }, 100);
+        });
+
+        // Trigger Mulai Lab
+        function mulaiLab() {
+            sndMulaiLab();
+            const splash = document.getElementById('splash-screen');
+            splash.classList.add('opacity-0', 'pointer-events-none');
+            
+            // Log ke terminal simulasi sebagai tanda inisialisasi sukses
+            logToTerminal("Sesi Belajar Dimulai! Selamat mengeksplorasi topologi fisik jaringan.");
+        }
+    </script>
+
+    <!-- TAB SWITCHER SCRIPT -->
+    <script>
+        function switchTab(tabId) {
+            sndClick();
+            // Sembunyikan semua tab content
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.add('hidden');
+            });
+            // Tampilkan tab target
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+            // Reset status tombol navigasi tab
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = "tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-100 transition-all duration-200";
+            });
+            // Set tombol aktif
+            document.getElementById('btn-' + tabId).className = "tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+
+            // Update footer status info
+            document.getElementById('footer-status').innerText = `Menjelajah: Tab ${tabId.toUpperCase()}`;
+        }
+    </script>
+
+    <!-- DATA TEORI -->
+    <script>
+        const dataTeori = {
+            bus: {
+                nama: "Topologi Bus",
+                deskripsi: "Topologi Bus menggunakan satu kabel pusat (backbone) sebagai media transmisi utama yang menghubungkan seluruh node. Ujung kabel backbone harus ditutup dengan terminator untuk memantulkan sinyal dan mencegah interferensi.",
+                kelebihan: [
+                    "Biaya instalasi sangat murah karena hemat kabel.",
+                    "Struktur sangat sederhana dan mudah dimengerti.",
+                    "Mudah untuk menambah node baru secara linear."
+                ],
+                kekurangan: [
+                    "Jika kabel utama putus, seluruh jaringan akan lumpuh total.",
+                    "Sering terjadi tabrakan data (collision) jika lalu lintas padat.",
+                    "Mendeteksi kerusakan node tunggal sangat sulit."
+                ],
+                rumusLabel: "Jumlah link fisik penghubung pada topologi linear:",
+                rumus: "$N - 1$"
+            },
+            star: {
+                nama: "Topologi Star (Bintang)",
+                deskripsi: "Setiap node terhubung secara langsung ke perangkat pusat pengendali (Hub atau Switch). Seluruh transmisi data harus melewati perangkat pusat terlebih dahulu sebelum diteruskan ke node tujuan.",
+                kelebihan: [
+                    "Sangat andal; jika satu node rusak, node lain tetap bekerja normal.",
+                    "Kemudahan instalasi dan pemeliharaan jangka panjang.",
+                    "Proses deteksi dan isolasi kerusakan sangat cepat."
+                ],
+                kekurangan: [
+                    "Ketergantungan penuh pada switch pusat; jika switch mati, seluruh jaringan lumpuh.",
+                    "Membutuhkan kabel dalam jumlah besar karena ditarik langsung dari pusat.",
+                    "Biaya instalasi lebih tinggi dibanding topologi bus."
+                ],
+                rumusLabel: "Jumlah kabel yang digunakan untuk menghubungkan $N$ node:",
+                rumus: "$N$"
+            },
+            ring: {
+                nama: "Topologi Ring (Cincin)",
+                deskripsi: "Seluruh node dihubungkan melingkar menyerupai cincin tertutup. Data mengalir ke satu arah (unidirectional) dari satu node ke node berikutnya melewati token untuk mencegah tabrakan pengiriman.",
+                kelebihan: [
+                    "Sederhana dalam perancangan dan hemat kebutuhan kabel fisik.",
+                    "Sangat minim risiko tabrakan data (collision) karena mekanisme token.",
+                    "Performa transmisi stabil meski beban jaringan sedang tinggi."
+                ],
+                kekurangan: [
+                    "Satu node rusak akan memutus jalur transmisi seluruh jaringan.",
+                    "Penambahan atau perubahan susunan node mengganggu operasi jaringan.",
+                    "Kecepatan transmisi bergantung pada jumlah node dalam cincin."
+                ],
+                rumusLabel: "Jumlah link fisik sirkular tertutup untuk $N$ node:",
+                rumus: "$N$"
+            },
+            mesh: {
+                nama: "Topologi Mesh (Jala)",
+                deskripsi: "Setiap node terhubung secara langsung (point-to-point) ke seluruh node lainnya di dalam jaringan. Topologi ini memberikan redundansi tingkat tinggi untuk memastikan keandalan mutlak transmisi data.",
+                kelebihan: [
+                    "Toleransi kesalahan terbaik (fault tolerance) berkat jalur cadangan melimpah.",
+                    "Keamanan dan privasi data terjamin (langsung ke tujuan).",
+                    "Tidak ada risiko tabrakan data atau kemacetan jalur pusat."
+                ],
+                kekurangan: [
+                    "Sangat boros kabel dan port I/O pada perangkat keras.",
+                    "Proses instalasi dan konfigurasi ulang sangat rumit.",
+                    "Biaya pengadaan dan pemeliharaan infrastruktur termahal."
+                ],
+                rumusLabel: "Formula jala penuh (full mesh) untuk $N$ node:",
+                rumus: "$\\frac{N(N - 1)}{2}$"
+            }
+        };
+
+        function showTeori(key) {
+            sndClick();
+            // Reset style tombol teori
+            document.querySelectorAll('.teori-sel-btn').forEach(btn => {
+                btn.className = "teori-sel-btn w-full p-3 rounded-xl bg-slate-900 border border-slate-800/80 text-slate-300 font-bold text-left flex items-center gap-3 hover:bg-slate-850 transition-all";
+                const indicator = btn.querySelector('span');
+                if(indicator) indicator.className = "w-2 h-2 rounded-full bg-slate-600";
+            });
+
+            // Set tombol aktif
+            const activeBtn = document.getElementById('btn-t-' + key);
+            activeBtn.className = "teori-sel-btn w-full p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-bold text-left flex items-center gap-3 transition-all";
+            const actIndicator = activeBtn.querySelector('span');
+            if(actIndicator) actIndicator.className = "w-2 h-2 rounded-full bg-emerald-400 animate-pulse";
+
+            // Isi konten teori
+            const data = dataTeori[key];
+            document.getElementById('t-nama').innerText = data.nama;
+            document.getElementById('t-deskripsi').innerText = data.deskripsi;
+            document.getElementById('t-rumus-label').innerText = data.rumusLabel;
+            document.getElementById('t-rumus').innerText = data.rumus;
+
+            // Buat list kelebihan
+            const kelContainer = document.getElementById('t-kelebihan');
+            kelContainer.innerHTML = "";
+            data.kelebihan.forEach(item => {
+                const li = document.createElement('li');
+                li.innerText = item;
+                kelContainer.appendChild(li);
+            });
+
+            // Buat list kekurangan
+            const kekContainer = document.getElementById('t-kekurangan');
+            kekContainer.innerHTML = "";
+            data.kekurangan.forEach(item => {
+                const li = document.createElement('li');
+                li.innerText = item;
+                kekContainer.appendChild(li);
+            });
+        }
+    </script>
+
+    <!-- SIMULASI CORE LOGIC & KANVAS INTERAKTIF -->
+    <script>
+        // State Jaringan
+        let nodes = [];
+        let connections = [];
+        let activeTool = 'none'; // 'cable', 'ping', 'none'
+        let selectedNodeForCable = null;
+        let selectedNodeForPing = null;
+        let isDragging = false;
+        let dragNode = null;
+        let currentActiveTopology = 'free'; // 'bus', 'star', 'ring', 'mesh', 'free'
+
+        const canvas = document.getElementById('canvas-container');
+        const svgLayer = document.getElementById('svg-cable-layer');
+        const svgPacketLayer = document.getElementById('svg-packet-layer');
+        const nodesContainer = document.getElementById('nodes-container');
+
+        // Preset Positions for Nodes (X, Y in % of canvas size)
+        const PRESETS = {
+            star: [
+                { id: 'S1', name: 'Switch Sentral', type: 'switch', x: 50, y: 50 },
+                { id: 'C1', name: 'Klien A', type: 'pc', x: 25, y: 25 },
+                { id: 'C2', name: 'Klien B', type: 'pc', x: 75, y: 25 },
+                { id: 'C3', name: 'Klien C', type: 'pc', x: 75, y: 75 },
+                { id: 'C4', name: 'Klien D', type: 'pc', x: 25, y: 75 }
+            ],
+            bus: [
+                { id: 'B1', name: 'Klien A', type: 'pc', x: 20, y: 25 },
+                { id: 'B2', name: 'Klien B', type: 'pc', x: 40, y: 25 },
+                { id: 'B3', name: 'Klien C', type: 'pc', x: 60, y: 25 },
+                { id: 'B4', name: 'Klien D', type: 'pc', x: 80, y: 25 }
+            ],
+            ring: [
+                { id: 'R1', name: 'Node A', type: 'pc', x: 50, y: 20 },
+                { id: 'R2', name: 'Node B', type: 'pc', x: 75, y: 45 },
+                { id: 'R3', name: 'Node C', type: 'pc', x: 65, y: 75 },
+                { id: 'R4', name: 'Node D', type: 'pc', x: 35, y: 75 },
+                { id: 'R5', name: 'Node E', type: 'pc', x: 25, y: 45 }
+            ],
+            mesh: [
+                { id: 'M1', name: 'Klien A', type: 'pc', x: 30, y: 25 },
+                { id: 'M2', name: 'Klien B', type: 'pc', x: 70, y: 25 },
+                { id: 'M3', name: 'Klien C', type: 'pc', x: 80, y: 65 },
+                { id: 'M4', name: 'Klien D', type: 'pc', x: 20, y: 65 }
+            ]
+        };
+
+        // Inisialisasi awal simulasi dengan default star
+        window.addEventListener('DOMContentLoaded', () => {
+            generatePreset('star');
+        });
+
+        function logToTerminal(msg) {
+            const logBox = document.getElementById('sim-status-log');
+            if (!logBox) return;
+            const newLog = document.createElement('div');
+            newLog.innerText = `[${new Date().toLocaleTimeString('id-ID')}] ${msg}`;
+            logBox.appendChild(newLog);
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        // Generate Preset Topologies
+        function generatePreset(type) {
+            sndReset();
+            nodes = [];
+            connections = [];
+            selectedNodeForCable = null;
+            selectedNodeForPing = null;
+            currentActiveTopology = type;
+
+            // Bersihkan kanvas
+            nodesContainer.innerHTML = '';
+            svgLayer.innerHTML = '';
+            svgPacketLayer.innerHTML = '';
+
+            // Sembunyikan terminator default
+            document.getElementById('terminator-left').classList.add('hidden');
+            document.getElementById('terminator-right').classList.add('hidden');
+
+            const template = PRESETS[type];
+            template.forEach(n => {
+                // Konversi koordinat % ke absolut berdasarkan ukuran box canvas awal
+                const canvasW = canvas.clientWidth;
+                const canvasH = canvas.clientHeight;
+                const absX = (n.x / 100) * canvasW;
+                const absY = (n.y / 100) * canvasH;
+
+                createNodeDOM(n.id, n.name, n.type, absX, absY);
+                nodes.push({ id: n.id, name: n.name, type: n.type, x: absX, y: absY });
+            });
+
+            // Bangun relasi kabel default
+            if (type === 'star') {
+                for (let i = 1; i < nodes.length; i++) {
+                    createCable('S1', nodes[i].id);
+                }
+                logToTerminal("Topologi STAR berhasil dimuat. Pusat kontrol: Switch Sentral.");
+            } else if (type === 'bus') {
+                // Tampilkan terminator visual
+                document.getElementById('terminator-left').classList.remove('hidden');
+                document.getElementById('terminator-right').classList.remove('hidden');
+                // Hubungkan linear
+                for (let i = 0; i < nodes.length - 1; i++) {
+                    createCable(nodes[i].id, nodes[i + 1].id);
+                }
+                logToTerminal("Topologi BUS berhasil dimuat. Dilengkapi terminator ujung backbone.");
+            } else if (type === 'ring') {
+                for (let i = 0; i < nodes.length; i++) {
+                    const nextIndex = (i + 1) % nodes.length;
+                    createCable(nodes[i].id, nodes[nextIndex].id);
+                }
+                logToTerminal("Topologi RING diatur melingkar tertutup. Aliran token searah diaktifkan.");
+            } else if (type === 'mesh') {
+                // Hubungkan semua ke semua
+                for (let i = 0; i < nodes.length; i++) {
+                    for (let j = i + 1; j < nodes.length; j++) {
+                        createCable(nodes[i].id, nodes[j].id);
+                    }
+                }
+                logToTerminal("Topologi MESH jala penuh terbentuk. Redundansi link maksimal.");
+            }
+
+            drawCables();
+            updateToolDisplay();
+        }
+
+        function createNodeDOM(id, name, type, x, y) {
+            const div = document.createElement('div');
+            div.id = id;
+            div.className = `absolute -translate-x-1/2 -translate-y-1/2 w-16 h-16 flex flex-col items-center justify-center cursor-pointer transition-transform duration-100 hover:scale-110 z-25`;
+            div.style.left = `${x}px`;
+            div.style.top = `${y}px`;
+
+            // SVG visual untuk Node PC / Switch
+            let iconSvg = '';
+            if (type === 'switch') {
+                iconSvg = `<svg class="w-10 h-10 text-amber-400 filter drop-shadow-[0_0_8px_rgba(245,158,11,0.4)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 110-4 2 2 0 010 4zM5 11a2 2 0 110-4 2 2 0 010 4z" /></svg>`;
+            } else {
+                iconSvg = `<svg class="w-10 h-10 text-emerald-400 filter drop-shadow-[0_0_8px_rgba(16,185,129,0.4)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>`;
+            }
+
+            div.innerHTML = `
+                <div class="p-1 bg-slate-900 border border-slate-700/60 rounded-xl flex flex-col items-center">
+                    ${iconSvg}
+                    <span class="text-[8px] font-mono mt-0.5 max-w-[50px] overflow-hidden text-ellipsis whitespace-nowrap text-slate-300 font-bold text-center">${name}</span>
+                </div>
+            `;
+
+            // Setup Mouse Events untuk Drag & Drop dan Klik Interaksi
+            div.addEventListener('mousedown', (e) => startDrag(e, id));
+            div.addEventListener('click', (e) => handleNodeClick(id));
+
+            nodesContainer.appendChild(div);
+        }
+
+        // Drag & Drop Nodes
+        function startDrag(e, id) {
+            e.preventDefault();
+            if (activeTool !== 'none') return; // Matikan drag jika tool sambung/ping aktif
+            isDragging = true;
+            dragNode = nodes.find(n => n.id === id);
+            sndClick();
+        }
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (!isDragging || !dragNode) return;
+            const rect = canvas.getBoundingClientRect();
+            let newX = e.clientX - rect.left;
+            let newY = e.clientY - rect.top;
+
+            // Batasi agar tidak keluar kanvas
+            newX = Math.max(20, Math.min(canvas.clientWidth - 20, newX));
+            newY = Math.max(20, Math.min(canvas.clientHeight - 20, newY));
+
+            dragNode.x = newX;
+            dragNode.y = newY;
+
+            const dom = document.getElementById(dragNode.id);
+            if (dom) {
+                dom.style.left = `${newX}px`;
+                dom.style.top = `${newY}px`;
+            }
+
+            drawCables();
+        });
+
+        canvas.addEventListener('mouseup', () => {
+            isDragging = false;
+            dragNode = null;
+        });
+
+        // Toggle Tools
+        function toggleCableTool() {
+            sndClick();
+            if (activeTool === 'cable') {
+                activeTool = 'none';
+            } else {
+                activeTool = 'cable';
+                selectedNodeForCable = null;
+            }
+            updateToolDisplay();
+        }
+
+        function togglePingTool() {
+            sndClick();
+            if (activeTool === 'ping') {
+                activeTool = 'none';
+            } else {
+                activeTool = 'ping';
+                selectedNodeForPing = null;
+            }
+            updateToolDisplay();
+        }
+
+        function updateToolDisplay() {
+            const btnCable = document.getElementById('btn-cable-tool');
+            const btnPing = document.getElementById('btn-ping-tool');
+            const statusDisp = document.getElementById('tool-status-display');
+
+            btnCable.className = "w-full py-2 bg-slate-900 border border-slate-800 hover:bg-slate-850 text-slate-300 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all";
+            btnPing.className = "w-full py-2 bg-slate-900 border border-slate-800 hover:bg-slate-850 text-slate-300 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all";
+
+            if (activeTool === 'cable') {
+                btnCable.className = "w-full py-2 bg-blue-500/20 border border-blue-500 text-blue-300 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all";
+                statusDisp.innerText = "Mode: Sambungkan Kabel";
+            } else if (activeTool === 'ping') {
+                btnPing.className = "w-full py-2 bg-purple-500/20 border border-purple-500 text-purple-300 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all";
+                statusDisp.innerText = "Mode: Kirim Paket (Ping)";
+            } else {
+                statusDisp.innerText = "Mode: Navigasi Bebas";
+            }
+
+            document.getElementById('cable-count-display').innerText = `Kabel: ${connections.length}`;
+        }
+
+        // Jalankan Interaksi Saat Node Diklik
+        function handleNodeClick(id) {
+            const node = nodes.find(n => n.id === id);
+            
+            if (activeTool === 'cable') {
+                if (!selectedNodeForCable) {
+                    selectedNodeForCable = node;
+                    logToTerminal(`Kabel dimulai dari ${node.name}. Pilih node tujuan.`);
+                    sndClick();
+                } else {
+                    if (selectedNodeForCable.id === node.id) {
+                        logToTerminal("Kabel tidak bisa dihubungkan ke diri sendiri.");
+                        selectedNodeForCable = null;
+                        sndError();
+                        return;
+                    }
+                    // Hubungkan kabel baru
+                    createCable(selectedNodeForCable.id, node.id);
+                    selectedNodeForCable = null;
+                    drawCables();
+                    updateToolDisplay();
+                }
+            } else if (activeTool === 'ping') {
+                if (!selectedNodeForPing) {
+                    selectedNodeForPing = node;
+                    logToTerminal(`Asal paket diset: ${node.name}. Pilih node tujuan.`);
+                    sndClick();
+                } else {
+                    if (selectedNodeForPing.id === node.id) {
+                        logToTerminal("Asal dan tujuan tidak boleh sama.");
+                        selectedNodeForPing = null;
+                        sndError();
+                        return;
+                    }
+                    simulatePing(selectedNodeForPing.id, node.id);
+                    selectedNodeForPing = null;
+                }
+            }
+        }
+
+        function createCable(id1, id2) {
+            // Periksa jika sudah terkoneksi sebelumnya
+            const exists = connections.some(c => (c.n1 === id1 && c.n2 === id2) || (c.n1 === id2 && c.n2 === id1));
+            if (exists) {
+                logToTerminal("Link kabel sudah terpasang.");
+                sndError();
+                return;
+            }
+            connections.push({ n1: id1, n2: id2 });
+            logToTerminal(`Link fisik terpasang antara ${nodes.find(n => n.id === id1).name} dan ${nodes.find(n => n.id === id2).name}.`);
+            sndConnect();
+        }
+
+        function drawCables() {
+            svgLayer.innerHTML = '';
+            connections.forEach(c => {
+                const node1 = nodes.find(n => n.id === c.n1);
+                const node2 = nodes.find(n => n.id === c.n2);
+                if (node1 && node2) {
+                    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    line.setAttribute('x1', node1.x);
+                    line.setAttribute('y1', node1.y);
+                    line.setAttribute('x2', node2.x);
+                    line.setAttribute('y2', node2.y);
+                    line.setAttribute('stroke', '#475569');
+                    line.setAttribute('stroke-width', '3');
+                    line.setAttribute('stroke-linecap', 'round');
+                    svgLayer.appendChild(line);
+                }
+            });
+        }
+
+        // Pengiriman & Jalur Data Paket (Ping Simulation)
+        function simulatePing(srcId, destId) {
+            const srcNode = nodes.find(n => n.id === srcId);
+            const destNode = nodes.find(n => n.id === destId);
+
+            logToTerminal(`Mengirimkan ICMP Echo Request dari ${srcNode.name} ke ${destNode.name}...`);
+
+            // Cari rute transmisi berdasarkan tipe topologi aktif saat ini
+            let path = findRoute(srcId, destId);
+
+            if (!path || path.length === 0) {
+                logToTerminal(`[Kritikal] Rute tidak ditemukan! Paket gagal sampai ke tujuan.`);
+                sndError();
+                return;
+            }
+
+            // Jalankan animasi paket data di sepanjang jalur path
+            animatePacketData(path);
+        }
+
+        function findRoute(srcId, destId) {
+            // BFS Sederhana untuk mencari jalur koneksi terpendek
+            let queue = [[srcId]];
+            let visited = new Set();
+
+            while (queue.length > 0) {
+                let currentPath = queue.shift();
+                let currentNodeId = currentPath[currentPath.length - 1];
+
+                if (currentNodeId === destId) {
+                    return currentPath;
+                }
+
+                if (!visited.has(currentNodeId)) {
+                    visited.add(currentNodeId);
+                    // Cari semua tetangga terhubung langsung
+                    let neighbors = [];
+                    connections.forEach(c => {
+                        if (c.n1 === currentNodeId) neighbors.push(c.n2);
+                        if (c.n2 === currentNodeId) neighbors.push(c.n1);
+                    });
+
+                    neighbors.forEach(n => {
+                        let newPath = [...currentPath, n];
+                        queue.push(newPath);
+                    });
+                }
+            }
+            return null; // Tidak terhubung sama sekali
+        }
+
+        function animatePacketData(path) {
+            if (path.length < 2) return;
+            svgPacketLayer.innerHTML = '';
+
+            let segmentIndex = 0;
+
+            function animateSegment() {
+                if (segmentIndex >= path.length - 1) {
+                    logToTerminal(`[Sukses] Ping sukses! Balasan ICMP diterima.`);
+                    sndSuccess();
+                    svgPacketLayer.innerHTML = '';
+                    return;
+                }
+
+                const n1 = nodes.find(n => n.id === path[segmentIndex]);
+                const n2 = nodes.find(n => n.id === path[segmentIndex + 1]);
+
+                // Buat dot sinyal bercahaya
+                const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                circle.setAttribute('r', '7');
+                circle.setAttribute('fill', '#10b981');
+                circle.setAttribute('filter', 'drop-shadow(0 0 4px #34d399)');
+                circle.classList.add('animate-packet-glow');
+                svgPacketLayer.appendChild(circle);
+
+                // Jalankan transisi koordinat menggunakan interpolasi linear JS sederhana
+                let startTime = null;
+                const duration = 800; // milidetik per segmen
+
+                function step(timestamp) {
+                    if (!startTime) startTime = timestamp;
+                    const progress = Math.min((timestamp - startTime) / duration, 1);
+
+                    const currentX = n1.x + (n2.x - n1.x) * progress;
+                    const currentY = n1.y + (n2.y - n1.y) * progress;
+
+                    circle.setAttribute('cx', currentX);
+                    circle.setAttribute('cy', currentY);
+
+                    if (progress < 1) {
+                        requestAnimationFrame(step);
+                    } else {
+                        segmentIndex++;
+                        animateSegment();
+                    }
+                }
+                playTone(400 + (segmentIndex * 150), 'sine', 0.2, 0.05);
+                requestAnimationFrame(step);
+            }
+
+            animateSegment();
+        }
+    </script>
+
+    <!-- EVALUASI JAWABAN LKPD SCRIPT -->
+    <script>
+        function checkLKPD() {
+            const q1Selected = document.querySelector('input[name="lkpd-q1"]:checked');
+            const q2Text = document.getElementById('lkpd-q2').value.trim();
+            const q3Text = document.getElementById('lkpd-q3').value.trim();
+            const feedback = document.getElementById('lkpd-feedback');
+
+            if (!q1Selected || !q2Text || !q3Text) {
+                feedback.innerText = "Isi seluruh pertanyaan sebelum mengirim.";
+                feedback.className = "text-xs font-semibold text-red-400";
+                sndError();
+                return;
+            }
+
+            // Periksa jawaban
+            if (q1Selected.value === 'all') {
+                feedback.innerText = "Sempurna! Seluruh analisis Anda tepat dan logis.";
+                feedback.className = "text-xs font-semibold text-emerald-400 animate-pulse";
+                sndSuccess();
+            } else {
+                feedback.innerText = "Analisis No. 1 kurang tepat. Coba uji kembali rumus fisik kabel.";
+                feedback.className = "text-xs font-semibold text-amber-400";
+                sndError();
+            }
+        }
+    </script>
+
+    <!-- KUIS AKM SLIDER & EVALUASI SCRIPT -->
+    <script>
+        let currentSlideIndex = 1;
+        const totalSlides = 3;
+
+        // Data pilihan benar-salah
+        let bsAnswers = { 1: null, 2: null };
+
+        function setBS(id, val) {
+            sndClick();
+            bsAnswers[id] = val;
+            const btnT = document.getElementById(`bs${id}-t`);
+            const btnF = document.getElementById(`bs${id}-f`);
+
+            btnT.className = "px-3 py-1 bg-slate-950 border border-slate-800 text-slate-400 rounded hover:bg-emerald-500/20 hover:text-emerald-400 font-bold";
+            btnF.className = "px-3 py-1 bg-slate-950 border border-slate-800 text-slate-400 rounded hover:bg-red-500/20 hover:text-red-400 font-bold";
+
+            if (val) {
+                btnT.className = "px-3 py-1 bg-emerald-600 border border-emerald-500 text-white rounded font-bold";
+            } else {
+                btnF.className = "px-3 py-1 bg-red-600 border border-red-500 text-white rounded font-bold";
+            }
+        }
+
+        function updateSlideVisibility() {
+            document.querySelectorAll('.quiz-slide').forEach(slide => slide.classList.add('hidden'));
+            document.getElementById(`q-slide-${currentSlideIndex}`).classList.remove('hidden');
+
+            document.getElementById('prev-quiz').disabled = currentSlideIndex === 1;
+            document.getElementById('next-quiz').disabled = currentSlideIndex === totalSlides;
+
+            document.getElementById('quiz-score-indicator').innerText = `Kemajuan: Halaman ${currentSlideIndex}/${totalSlides}`;
+        }
+
+        function nextSlide() {
+            sndClick();
+            if (currentSlideIndex < totalSlides) {
+                currentSlideIndex++;
+                updateSlideVisibility();
+            }
+        }
+
+        function prevSlide() {
+            sndClick();
+            if (currentSlideIndex > 1) {
+                currentSlideIndex--;
+                updateSlideVisibility();
+            }
+        }
+
+        function submitQuiz() {
+            let totalScore = 0;
+
+            // Evaluasi No. 1 (Pilihan Ganda Kompleks)
+            // Jawaban benar: Star dan Mesh (q1-a1 dan q1-a3)
+            const q1_a1 = document.getElementById('q1-a1').checked;
+            const q1_a2 = document.getElementById('q1-a2').checked;
+            const q1_a3 = document.getElementById('q1-a3').checked;
+            const q1_a4 = document.getElementById('q1-a4').checked;
+
+            if (q1_a1 && q1_a3 && !q1_a2 && !q1_a4) {
+                totalScore += 40; // Skor maksimal No. 1
+            }
+
+            // Evaluasi No. 2 (Benar / Salah)
+            // A: Benar (formula 10 * 9 / 2 = 45) -> true
+            // B: Salah (unidirectional ring terputus total) -> false
+            if (bsAnswers[1] === true) totalScore += 15;
+            if (bsAnswers[2] === false) totalScore += 15;
+
+            // Evaluasi No. 3 (Menjodohkan)
+            // 1 -> B (Switch), 2 -> C (Jala Langsung)
+            const match1 = document.getElementById('match-1').value;
+            const match2 = document.getElementById('match-2').value;
+
+            if (match1 === 'B') totalScore += 15;
+            if (match2 === 'C') totalScore += 15;
+
+            // Menampilkan Hasil dalam Custom Modal / Box Evaluasi Akhir
+            sndSuccess();
+            alertScore(totalScore);
+        }
+
+        function alertScore(score) {
+            // Kita dilarang menggunakan standard browser alert()
+            // Kita tampilkan di log simulasi dan update text kuis secara dinamis
+            const targetLog = document.getElementById('sim-status-log');
+            targetLog.innerHTML += `<div class="text-amber-400 font-bold">[AKM KUIS] Nilai Anda: ${score} / 100.</div>`;
+            targetLog.scrollTop = targetLog.scrollHeight;
+
+            // Ganti panel kuis dengan info hasil kelulusan
+            const quizContainer = document.getElementById('quiz-slides');
+            quizContainer.innerHTML = `
+                <div class="flex flex-col items-center justify-center py-6 text-center gap-3">
+                    <div class="w-16 h-16 bg-amber-500/10 rounded-full flex items-center justify-center border border-amber-500/30">
+                        <svg class="w-8 h-8 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-extrabold text-slate-100">Kuis Selesai Dinilai!</h4>
+                        <p class="text-xs text-slate-400 mt-1">Skor Anda berhasil dicatatkan ke sistem terminal guru.</p>
+                        <div class="text-3xl font-black text-amber-400 font-mono mt-3">${score} / 100</div>
+                    </div>
+                </div>
+            `;
+        }
+    </script>
+
+    <!-- RESET ALL SYSTEM -->
+    <script>
+        function resetAll() {
+            sndReset();
+            // Reset LKPD
+            document.querySelectorAll('input[name="lkpd-q1"]').forEach(inp => inp.checked = false);
+            document.getElementById('lkpd-q2').value = '';
+            document.getElementById('lkpd-q3').value = '';
+            document.getElementById('lkpd-feedback').innerText = "Isi seluruh lembar kerja dengan cermat.";
+            document.getElementById('lkpd-feedback').className = "text-xs font-semibold text-slate-400";
+
+            // Reset Kuis & UI Slides
+            currentSlideIndex = 1;
+            bsAnswers = { 1: null, 2: null };
+            document.getElementById('quiz-slides').innerHTML = `
+                <div class="quiz-slide" id="q-slide-1">
+                    <span class="text-[10px] uppercase font-mono text-emerald-400 block mb-1">SOAL 1: PILIHAN GANDA KOMPLEKS (Pilih lebih dari satu)</span>
+                    <h4 class="text-xs font-bold text-slate-200 leading-relaxed mb-2.5">Sekolah ingin merancang lab komputer baru yang aman terhadap kegagalan jaringan lokal, di mana jika salah satu komputer rusak, aktivitas komputer lain sama sekali tidak terganggu. Manakah jenis topologi fisik yang memenuhi kebutuhan tersebut?</h4>
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <label class="flex items-center gap-3 bg-slate-900/60 p-3 rounded-lg border border-slate-800 cursor-pointer hover:bg-slate-850/80">
+                            <input type="checkbox" id="q1-a1" class="w-4 h-4 rounded text-emerald-500 bg-slate-800 border-slate-700 focus:ring-emerald-500">
+                            <span>Topologi Star (Bintang)</span>
+                        </label>
+                        <label class="flex items-center gap-3 bg-slate-900/60 p-3 rounded-lg border border-slate-800 cursor-pointer hover:bg-slate-850/80">
+                            <input type="checkbox" id="q1-a2" class="w-4 h-4 rounded text-emerald-500 bg-slate-800 border-slate-700 focus:ring-emerald-500">
+                            <span>Topologi Ring (Cincin)</span>
+                        </label>
+                        <label class="flex items-center gap-3 bg-slate-900/60 p-3 rounded-lg border border-slate-800 cursor-pointer hover:bg-slate-850/80">
+                            <input type="checkbox" id="q1-a3" class="w-4 h-4 rounded text-emerald-500 bg-slate-800 border-slate-700 focus:ring-emerald-500">
+                            <span>Topologi Mesh (Jala)</span>
+                        </label>
+                        <label class="flex items-center gap-3 bg-slate-900/60 p-3 rounded-lg border border-slate-800 cursor-pointer hover:bg-slate-850/80">
+                            <input type="checkbox" id="q1-a4" class="w-4 h-4 rounded text-emerald-500 bg-slate-800 border-slate-700 focus:ring-emerald-500">
+                            <span>Topologi Bus (dengan backbone)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="quiz-slide hidden" id="q-slide-2">
+                    <span class="text-[10px] uppercase font-mono text-emerald-400 block mb-1">SOAL 2: PILIHAN BENAR / SALAH</span>
+                    <h4 class="text-xs font-bold text-slate-200 leading-relaxed mb-3">Tentukan keabsahan pernyataan mengenai efektivitas topologi jaringan berikut:</h4>
+                    <div class="space-y-2 text-xs">
+                        <div class="flex items-center justify-between p-2.5 bg-slate-900/60 rounded-lg border border-slate-800">
+                            <span>A. "Topologi mesh dengan 10 node membutuhkan persis sebanyak 45 link kabel."</span>
+                            <div class="flex gap-2">
+                                <button onclick="setBS(1, true)" id="bs1-t" class="px-3 py-1 bg-slate-950 border border-slate-800 text-slate-400 rounded hover:bg-emerald-500/20 hover:text-emerald-400 font-bold">Benar</button>
+                                <button onclick="setBS(1, false)" id="bs1-f" class="px-3 py-1 bg-slate-950 border border-slate-800 text-slate-400 rounded hover:bg-red-500/20 hover:text-red-400 font-bold">Salah</button>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between p-2.5 bg-slate-900/60 rounded-lg border border-slate-800">
+                            <span>B. "Kegagalan pada satu node ring tidak akan mengganggu transmisi data karena bersifat dual-path secara default."</span>
+                            <div class="flex gap-2">
+                                <button onclick="setBS(2, true)" id="bs2-t" class="px-3 py-1 bg-slate-950 border border-slate-800 text-slate-400 rounded hover:bg-emerald-500/20 hover:text-emerald-400 font-bold">Benar</button>
+                                <button onclick="setBS(2, false)" id="bs2-f" class="px-3 py-1 bg-slate-950 border border-slate-800 text-slate-400 rounded hover:bg-red-500/20 hover:text-red-400 font-bold">Salah</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="quiz-slide hidden" id="q-slide-3">
+                    <span class="text-[10px] uppercase font-mono text-emerald-400 block mb-1">SOAL 3: MENJODOHKAN (MATCHING)</span>
+                    <h4 class="text-xs font-bold text-slate-200 leading-relaxed mb-3">Pasangkan topologi di sebelah kiri dengan deskripsi karakteristik yang sesuai di sebelah kanan:</h4>
+                    <div class="space-y-2 text-xs">
+                        <div class="flex items-center justify-between p-2 bg-slate-900/40 rounded border border-slate-800">
+                            <span>1. Star Topology</span>
+                            <select id="match-1" class="bg-slate-950 text-slate-300 border border-slate-800 rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500">
+                                <option value="">-- Pilih Jawaban --</option>
+                                <option value="A">Menggunakan Terminator di ujung kabel backbone</option>
+                                <option value="B">Sentralisasi menggunakan perangkat Hub/Switch</option>
+                                <option value="C">Seluruh komputer terhubung satu dengan lainnya secara langsung</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center justify-between p-2 bg-slate-900/40 rounded border border-slate-800">
+                            <span>2. Mesh Topology</span>
+                            <select id="match-2" class="bg-slate-950 text-slate-300 border border-slate-800 rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500">
+                                <option value="">-- Pilih Jawaban --</option>
+                                <option value="A">Menggunakan Terminator di ujung kabel backbone</option>
+                                <option value="B">Sentralisasi menggunakan perangkat Hub/Switch</option>
+                                <option value="C">Seluruh komputer terhubung satu dengan lainnya secara langsung</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            `;
+            updateSlideVisibility();
+
+            // Re-Inisialisasi Simulasi
+            generatePreset('star');
+            logToTerminal("[Reset] Seluruh modul lab berhasil diatur ulang.");
+        }
+    </script>
+</body>
+</html>
